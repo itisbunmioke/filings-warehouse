@@ -1,4 +1,4 @@
-# Findings: two quarters loaded (2025 Q1 and 2026 Q1)
+# Findings: eleven quarters loaded (2024q1 to 2026q3)
 
 Queries: [`include/dbt/filings/analyses/findings.sql`](../include/dbt/filings/analyses/findings.sql), run against the marts.
 
