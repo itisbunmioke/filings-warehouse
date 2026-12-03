@@ -46,3 +46,5 @@ select
     form,
     is_amendment
 from versions
+-- written sorted so each micro-partition holds a narrow range: filters on these columns skip the rest
+order by period_end, tag

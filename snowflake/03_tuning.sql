@@ -38,3 +38,22 @@ FROM TABLE(FIN.INFORMATION_SCHEMA.QUERY_HISTORY_BY_USER(RESULT_LIMIT => 1000))
 WHERE query_tag LIKE 'tune-%' AND query_type = 'SELECT'
   AND query_text NOT ILIKE '%query_history%'      -- leave out this history query itself
 ORDER BY start_time;
+
+ALTER SESSION SET QUERY_TAG = 'tune-1-rewrite';
+
+-- Q1b, the same as-of question as one range predicate on the table
+SELECT COUNT(*), SUM(value) FROM FCT_FACT_VERSIONS
+WHERE tag = 'Revenues' AND period_end = '2024-12-31' AND qtrs = 4 AND uom = 'USD'
+  AND known_from <= '2025-06-30'::timestamp_ntz AND '2025-06-30'::timestamp_ntz < known_to;
+
+-- Q3b, the lean lookup: only the columns you need, and the filter column left bare
+SELECT cik, period_end, qtrs, value, known_from, known_to FROM FCT_FACT_VERSIONS
+WHERE period_end BETWEEN '2024-01-01' AND '2024-12-31' AND tag = 'Revenues';
+
+ALTER SESSION SET QUERY_TAG = 'tune-2-sorted';
+-- then rerun Q1, Q1b, Q3 and Q3b from above, twice each
+
+-- Shown, not run: what a real clustering key would look like on a table big enough to need one.
+-- It switches on Automatic Clustering, a background service billed in credits.
+-- ALTER TABLE FCT_FACT_VERSIONS CLUSTER BY (period_end, tag);
+-- In dbt the same thing is the model config cluster_by=['period_end', 'tag'].
