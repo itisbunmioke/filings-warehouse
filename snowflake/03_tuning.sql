@@ -57,3 +57,30 @@ ALTER SESSION SET QUERY_TAG = 'tune-2-sorted';
 -- It switches on Automatic Clustering, a background service billed in credits.
 -- ALTER TABLE FCT_FACT_VERSIONS CLUSTER BY (period_end, tag);
 -- In dbt the same thing is the model config cluster_by=['period_end', 'tag'].
+
+
+
+ALTER SESSION SET QUERY_TAG = 'tune-3-cold';
+ALTER WAREHOUSE FIN_WH SUSPEND;     -- empties the warehouse cache; the next query wakes it
+-- paste Q2 here and run it: cold
+-- Q2, the revisions analysis (query 2 of analyses/findings.sql)
+SELECT tag, COUNT(*) AS revisions, ROUND(100 * MEDIAN(ABS(relative_change)), 2) AS median_percent_change
+FROM FCT_REVISIONS WHERE uom = 'USD' AND old_value <> 0
+GROUP BY tag HAVING COUNT(*) >= 200 ORDER BY revisions DESC LIMIT 15;
+
+ALTER SESSION SET QUERY_TAG = 'tune-3-warm';
+-- paste Q2 here and run it: warm
+-- Q2, the revisions analysis (query 2 of analyses/findings.sql)
+SELECT tag, COUNT(*) AS revisions, ROUND(100 * MEDIAN(ABS(relative_change)), 2) AS median_percent_change
+FROM FCT_REVISIONS WHERE uom = 'USD' AND old_value <> 0
+GROUP BY tag HAVING COUNT(*) >= 200 ORDER BY revisions DESC LIMIT 15;
+
+ALTER SESSION SET USE_CACHED_RESULT = TRUE;
+ALTER SESSION SET QUERY_TAG = 'tune-3-result-cache';
+-- paste Q2 here and run it twice: the second run is answered from the result cache
+-- Q2, the revisions analysis (query 2 of analyses/findings.sql)
+SELECT tag, COUNT(*) AS revisions, ROUND(100 * MEDIAN(ABS(relative_change)), 2) AS median_percent_change
+FROM FCT_REVISIONS WHERE uom = 'USD' AND old_value <> 0
+GROUP BY tag HAVING COUNT(*) >= 200 ORDER BY revisions DESC LIMIT 15;
+
+ALTER SESSION SET USE_CACHED_RESULT = FALSE;   -- back to fair timing
