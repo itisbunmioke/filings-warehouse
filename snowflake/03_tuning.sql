@@ -84,3 +84,34 @@ FROM FCT_REVISIONS WHERE uom = 'USD' AND old_value <> 0
 GROUP BY tag HAVING COUNT(*) >= 200 ORDER BY revisions DESC LIMIT 15;
 
 ALTER SESSION SET USE_CACHED_RESULT = FALSE;   -- back to fair timing
+
+
+-- In 03_tuning.sql: select from here down to the end of Q2 (pasted in) and run that twice
+USE ROLE FIN_PIPELINE;
+USE WAREHOUSE FIN_WH;          -- without this line Q2 may run on COMPUTE_WH, which is not the one you resized
+USE SCHEMA FIN.ANALYTICS_MARTS;
+ALTER SESSION SET USE_CACHED_RESULT = FALSE;
+ALTER SESSION SET QUERY_TAG = 'tune-4-small';
+-- paste Q2 here
+-- Q2, the revisions analysis (query 2 of analyses/findings.sql)
+SELECT tag, COUNT(*) AS revisions, ROUND(100 * MEDIAN(ABS(relative_change)), 2) AS median_percent_change
+FROM FCT_REVISIONS WHERE uom = 'USD' AND old_value <> 0
+GROUP BY tag HAVING COUNT(*) >= 200 ORDER BY revisions DESC LIMIT 15;
+
+-- Then select only these last three lines and run them together:
+-- back to X-Small straight away, then confirm size and auto-suspend
+USE ROLE ACCOUNTADMIN;
+ALTER WAREHOUSE FIN_WH SET WAREHOUSE_SIZE = 'XSMALL';
+SHOW WAREHOUSES LIKE 'FIN_WH';
+
+
+-- Select this whole block (with Q1 pasted in) and run it
+USE ROLE FIN_PIPELINE;
+USE WAREHOUSE FIN_WH;
+USE SCHEMA FIN.ANALYTICS_MARTS;
+ALTER SESSION SET USE_CACHED_RESULT = FALSE;
+ALTER SESSION SET QUERY_TAG = 'tune-5-view';
+-- paste Q1 here and run it twice
+-- Q1, the as-of query (the same as query B in "Measure it")
+SELECT COUNT(*), SUM(value) FROM TABLE(FACTS_AS_OF('2025-06-30'::timestamp_ntz))
+WHERE tag = 'Revenues' AND period_end = '2024-12-31' AND qtrs = 4 AND uom = 'USD';
