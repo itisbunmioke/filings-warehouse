@@ -11,3 +11,13 @@ filings:
       database: FIN
       schema: ANALYTICS
       threads: 4
+    ci:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: FIN_CI_SVC
+      private_key_path: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PATH') }}"
+      role: FIN_CI
+      warehouse: FIN_WH
+      database: FIN
+      schema: CI
+      threads: 4

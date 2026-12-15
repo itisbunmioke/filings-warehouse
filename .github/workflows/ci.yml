@@ -1,0 +1,35 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+      SNOWFLAKE_USER: FIN_CI_SVC   # read only by dbt parse, which fills in the default dev target
+      SNOWFLAKE_PRIVATE_KEY_PATH: /tmp/ci_key.p8
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Lint Python
+        run: |
+          pip install ruff==0.14.0
+          ruff check dags include
+      - name: Check that the dbt project compiles
+        working-directory: include/dbt/filings
+        run: |
+          pip install "dbt-core==1.12.*" "dbt-snowflake==1.12.*"
+          dbt deps --profiles-dir .
+          dbt parse --profiles-dir .
+      - name: Run the dbt unit tests in Snowflake
+        # runs only while the repository variable SNOWFLAKE_LIVE is true (set in step 18b, switched off in step 19c)
+        if: ${{ vars.SNOWFLAKE_LIVE == 'true' }}
+        working-directory: include/dbt/filings
+        env:
+          SNOWFLAKE_PRIVATE_KEY: ${{ secrets.SNOWFLAKE_PRIVATE_KEY }}
+        run: |
+          printf '%s\n' "$SNOWFLAKE_PRIVATE_KEY" | tr -d '\r' > "$SNOWFLAKE_PRIVATE_KEY_PATH"
+          # unit tests need their input model to exist; --empty builds it with zero rows, in seconds
+          dbt run --profiles-dir . --target ci --select "+int_reported_facts" --empty
+          dbt test --profiles-dir . --target ci --select "test_type:unit"
