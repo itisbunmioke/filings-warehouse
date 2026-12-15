@@ -91,3 +91,19 @@ You need Docker, the [Astro CLI](https://www.astronomer.io/docs/astro/cli/overvi
 ## Next
 
 Extending the project to an AWS data lake (S3, Glue, Athena, Apache Iceberg, Terraform).
+
+
+## Cost and query tuning (measured, X-Small warehouse unless stated, result cache off)
+
+| Change | Query | Seconds | MB scanned | Partitions scanned / total | Est. credits |
+|---|---|---|---|---|---|
+| Baseline | Q1 as-of (function) | 0.57 | 9.8 | 2 / 16 | 0.00016 |
+| 1. Lean columns, bare filter column | Q3 → Q3b lookup | 0.71 → 0.15 | 84.7 → 33.5 | 5 / 16 → 5 / 16 | 0.00020 → 0.00004 |
+| 2. Rows sorted on build (period_end, tag) | Q1 as-of | 0.57 → 0.29 | 9.8 → 10.1 | 2 / 16 → 2 / 16 | 0.00016 → 0.00008 |
+| 3. Cold → warm → result cache | Q2 revisions | 0.53 → 0.15 → 0.04 | 8.8 → 5.1 → 0 | 8 / 8 → 8 / 8 → 0 / 0 | 0.00015 → 0.00004 → 0 |
+| 4. X-Small → Small | fct_fact_versions build | 13.9 → 10.8 | n/a | n/a | 0.0039 → 0.0060 |
+| 4. X-Small → Small | Q2 revisions | 0.15 → 0.25 | 5.1 → 5.1 | 8 / 8 → 8 / 8 | 0.00004 → 0.00014 |
+| 5. Table → view | Q1 as-of | 0.29 → 5.16 | 10.1 → 273.5 | 2 / 16 → 16 / 16 | 0.00008 → 0.00143 |
+
+No clustering key: the version table is 275 MB in 16 micro-partitions; the sorted rebuild gives the same pruning at no background cost.
+Credits used by the whole project so far: 2.50 (resource monitor: 20 a month, suspend at 100%).
