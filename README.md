@@ -91,6 +91,8 @@ Measured on 15 December 2026; sources in [`docs/results-notes.md`](docs/results-
 
 Queries and full tables: [`docs/findings.md`](docs/findings.md) and [`include/dbt/filings/analyses/findings.sql`](include/dbt/filings/analyses/findings.sql). CI catching a planted ordering bug: [`docs/ci-red-unit-test.png`](docs/ci-red-unit-test.png).
 
+While the Snowflake trial was live, CI ran the dbt unit tests in Snowflake as `FIN_CI_SVC` on every push; [the last such run](https://github.com/itisbunmioke/filings-warehouse/actions/runs/49659896834) passed. Since the trial ended, CI runs lint and dbt parse only.
+
 ### Cost and query tuning (measured, X-Small warehouse unless stated, result cache off)
 
 | Change | Query | Seconds | MB scanned | Partitions scanned / total | Est. credits |
