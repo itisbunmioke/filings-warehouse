@@ -13,7 +13,7 @@ with reports as (
         *,
         {{ dbt_utils.generate_surrogate_key(['cik', 'tag', 'period_end', 'qtrs', 'uom']) }} as fact_key,
         lag(value) over (
-            partition by cik, tag, period_end, qtrs, uom order by accepted_at, filing_id
+            partition by cik, tag, period_end, qtrs, uom order by filing_id
         ) as previous_value
     from {{ ref('int_reported_facts') }}
 ),
