@@ -1,0 +1,17 @@
+{
+  "project": "p1",
+  "written_at": "2026-12-15T15:41:39",
+  "values": {
+    "facts_millions": 39.9,
+    "quarters_loaded": 11,
+    "revised_pct": 5.7,
+    "data_tests": 14,
+    "rejected_pct": 0.0,
+    "asof_partitions_before": 16,
+    "asof_partitions_after": 2,
+    "asof_seconds_before": 0.14,
+    "asof_seconds_after": 0.29,
+    "credits_total": 2.6
+  },
+  "entered_by_hand": []
+}
