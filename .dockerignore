@@ -7,3 +7,7 @@ logs/
 airflow.db
 airflow.cfg
 .astro/standalone/
+include/keys/
+*.p8
+*.pem
+include/dbt/filings/.user.yml
